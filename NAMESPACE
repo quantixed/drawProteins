@@ -10,6 +10,7 @@ export(draw_recept_dom)
 export(draw_regions)
 export(draw_repeat)
 export(extract_feat_acc)
+export(extract_from_pdb)
 export(extract_names)
 export(extract_transcripts)
 export(feature_to_dataframe)
@@ -18,3 +19,7 @@ export(parse_gff)
 export(phospho_site_info)
 import(ggplot2)
 import(httr)
+importFrom(bio3d,
+  read.cif,
+  read.pdb
+)

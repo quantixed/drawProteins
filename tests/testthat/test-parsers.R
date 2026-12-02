@@ -33,7 +33,7 @@ test_that("parse_gff",{
 
 
   # number of layers
-  expect_equal(length(p$layers), 5)
+  expect_equal(length(p$layers), 6)
 
   # type of each layer
   # types of layers...
@@ -82,7 +82,7 @@ test_that("parse_gff",{
   expect_equal(length(p), 1)
 
   # number of layers
-  expect_equal(length(p@layers), 5)
+  expect_equal(length(p@layers), 6)
 
   # type of each layer
   # types of layers...

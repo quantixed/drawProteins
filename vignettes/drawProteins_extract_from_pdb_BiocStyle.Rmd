@@ -1,0 +1,316 @@
+---
+title: "Extracting PDB Features with extract_from_pdb"
+author:
+- name: "Dr Paul Brennan"
+affiliation: 
+- "Centre for Medical Education, School of Medicine, Cardiff University, 
+    Cardiff, Wales, United Kingdom"
+email: BrennanP@cardiff.ac.uk
+package: drawProteins
+date: "`r Sys.Date()`"
+output: BiocStyle::html_document
+vignette: >
+    %\VignetteIndexEntry{Extracting PDB Features with extract_from_pdb}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
+---
+
+```{r load_packages, eval = TRUE, echo=FALSE}
+library(BiocStyle)
+library(drawProteins)
+library(ggplot2)
+library(knitr)
+opts_chunk$set(comment=NA,
+                fig.align = "center",
+                out.width = "100%",
+                dpi = 100)
+```
+
+# Introduction to extract_from_pdb
+
+The `extract_from_pdb()` function provides a way to extract protein structure 
+information directly from PDB (Protein Data Bank) or CIF (Crystallographic 
+Information File) format files. This allows you to work with structural data 
+in the same drawProteins framework used for UniProt API data.
+
+The function reads structural files using the `r BiocStyle::Biocpkg("bio3d")` 
+package and extracts chain information along with secondary structure 
+assignments (HELIX and SHEET records). The output is a dataframe with 9 
+variables that matches the format produced by `feature_to_dataframe()`, 
+ensuring compatibility with all drawProteins visualization functions.
+
+## Overview
+
+The workflow using `extract_from_pdb()` is:
+
+1. Provide a PDB ID (4-character code) or file path
+2. Optionally specify which chain(s) to extract
+3. Control whether to include secondary structure elements
+4. Use the resulting dataframe with drawProteins visualization functions
+
+This vignette demonstrates each of these steps.
+
+# Installation Requirements
+
+The `extract_from_pdb()` function requires the `r BiocStyle::Biocpkg("bio3d")` 
+package:
+
+```{r install_bio3d, eval = FALSE}
+install.packages("bio3d")
+```
+
+# Basic Usage: Downloading from PDB ID
+
+The simplest way to use `extract_from_pdb()` is to provide a 4-character PDB ID:
+
+```{r download_pdb_id, message = FALSE}
+# Download and extract features from PDB ID 1MB1
+pdb_data <- extract_from_pdb("1MB1")
+
+# View the results
+head(pdb_data)
+```
+
+The function automatically downloads the PDB file from the PDB database and 
+extracts the structure information. The resulting dataframe contains chain 
+information and secondary structure elements by default.
+
+# Reading Local Files
+
+You can also read PDB or CIF files from your local computer:
+
+```{r local_file, eval = FALSE}
+# Read a local PDB file
+pdb_data <- extract_from_pdb("/path/to/protein.pdb")
+
+# Read a CIF file
+pdb_data <- extract_from_pdb("/path/to/protein.cif")
+```
+
+The function automatically detects the file format based on the file extension.
+
+# Working with Multi-Chain Structures
+
+Many proteins contain multiple chains. `extract_from_pdb()` handles these 
+automatically:
+
+```{r multi_chain}
+# Extract all chains from a multi-chain protein
+pdb_all <- extract_from_pdb("1A1E", add_secondary_structure = FALSE)
+
+# See how many chains are present
+unique(pdb_all$entryName)
+
+# Count chains
+table(pdb_all$entryName)
+```
+
+## Extracting Specific Chains
+
+If you're only interested in certain chains, you can filter them:
+
+```{r specific_chain}
+# Extract only chain A
+pdb_a <- extract_from_pdb("1A1E", chain = "A", add_secondary_structure = FALSE)
+
+head(pdb_a)
+
+# Extract multiple specific chains
+pdb_ab <- extract_from_pdb("1A1E", chain = c("A", "B"), 
+                            add_secondary_structure = FALSE)
+
+unique(pdb_ab$entryName)
+```
+
+# Secondary Structure Elements
+
+By default, `extract_from_pdb()` includes HELIX and SHEET records. You can 
+control this with the `add_secondary_structure` parameter:
+
+```{r secondary_structure}
+# Include secondary structure (default)
+pdb_with_ss <- extract_from_pdb("1MB1", add_secondary_structure = TRUE)
+
+# View the different feature types
+table(pdb_with_ss$type)
+
+# Show secondary structure entries
+pdb_with_ss[pdb_with_ss$type != "CHAIN", ]
+```
+
+## Chain Without Secondary Structure
+
+```{r no_secondary}
+# Chain information only (no secondary structure)
+pdb_no_ss <- extract_from_pdb("1MB1", add_secondary_structure = FALSE)
+
+nrow(pdb_no_ss)  # Should be just 1 (the chain entry)
+
+head(pdb_no_ss)
+```
+
+# Output Format
+
+The function returns a dataframe with 9 columns:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| type | character | Feature type (CHAIN, HELIX, SHEET) |
+| description | character | Feature description |
+| begin | numeric | Start residue number |
+| end | numeric | End residue number |
+| length | numeric | Feature length (end - begin) |
+| accession | character | PDB ID |
+| entryName | character | PDB ID and chain (e.g., "1MB1_A") |
+| taxid | integer | Taxonomy ID (always NA for PDB) |
+| order | numeric | Chain order number |
+
+This format is identical to the output from `feature_to_dataframe()`, which 
+processes UniProt API data. This compatibility ensures that you can use the 
+same visualization functions for both UniProt and PDB data.
+
+# Visualization Integration
+
+The output from `extract_from_pdb()` works seamlessly with all drawProteins 
+visualization functions:
+
+```{r visualization, fig.width = 8, fig.height = 4}
+# Extract PDB features
+pdb_data <- extract_from_pdb("1MB1")
+
+# Create a visualization
+p <- draw_canvas(pdb_data)
+p <- draw_chains(p,pdb_data)
+p <- draw_folding(p, pdb_data)
+print(p)
+```
+
+You can customize the visualization using standard drawProteins functions:
+
+```{r custom_viz, fig.width = 8, fig.height = 4}
+# Extract with secondary structure
+pdb_data <- extract_from_pdb("1MB1", add_secondary_structure = TRUE)
+
+# Create detailed visualization
+p <- draw_canvas(pdb_data)
+p <- draw_chains(p, pdb_data, fill = "lightblue")
+p <- draw_folding(p, pdb_data)
+print(p)
+```
+
+# Comparison with UniProt API Data
+
+Both `extract_from_pdb()` and `feature_to_dataframe()` produce the same 
+9-column dataframe structure, making them interchangeable:
+
+```{r comparison}
+# From PDB file
+pdb_data <- extract_from_pdb("1MB1")
+
+# From UniProt API (if available)
+data("rel_json")
+uniprot_data <- feature_to_dataframe(rel_json)
+
+# Compare column names
+identical(colnames(pdb_data), colnames(uniprot_data))
+
+# Both can be used with the same visualization functions
+```
+
+# Practical Examples
+
+## Example 1: Visualize Hemoglobin
+
+```{r hemoglobin, fig.width = 10, fig.height = 4}
+# Download hemoglobin structure
+hemoglobin <- extract_from_pdb("1A3N", add_secondary_structure = FALSE)
+
+# Draw all chains
+p <- draw_canvas(hemoglobin)
+p <- draw_chains(p, hemoglobin, fill = "steelblue")
+print(p)
+```
+
+## Example 2: Focus on Specific Chain with Secondary Structure
+
+```{r specific_chain_viz, fig.width = 8, fig.height = 4}
+# Extract only the alpha chain
+alpha_chain <- extract_from_pdb("1A3N", chain = "A")
+
+# Visualize with secondary structure
+p <- draw_canvas(alpha_chain)
+p <- draw_chains(p, alpha_chain, fill = "lightblue")
+p <- draw_folding(p, alpha_chain)
+print(p)
+```
+
+## Example 3: Compare Two Structures
+
+```{r compare_structures, eval = FALSE, fig.width = 10, fig.height = 6}
+# Extract from two different proteins
+pdb1 <- extract_from_pdb("1MB1", add_secondary_structure = FALSE)
+pdb2 <- extract_from_pdb("1A1E", chain = "A", add_secondary_structure = FALSE)
+
+# Add a dataset identifier
+pdb1$dataset <- "1MB1"
+pdb2$dataset <- "1A1E"
+
+# Combine and visualize
+combined <- rbind(pdb1, pdb2)
+
+ggplot(combined, aes(x = factor(dataset), y = order)) +
+  geom_tile(aes(xmin = begin, xmax = end, ymin = order - 0.4, ymax = order + 0.4),
+            fill = "steelblue", color = "black") +
+  facet_wrap(~dataset, scales = "free_x") +
+  theme_minimal() +
+  labs(title = "Protein Structure Comparison",
+       x = "Residue Position",
+       y = "Chain")
+```
+
+# Troubleshooting
+
+## Package 'bio3d' is required
+
+If you get this error, install bio3d:
+
+```{r bio3d_install, eval = FALSE}
+install.packages("bio3d")
+```
+
+## File not found
+
+Ensure the file path is correct or the PDB ID is valid (4 characters):
+
+```{r check_file, eval = FALSE}
+# Check if file exists
+file.exists("/path/to/protein.pdb")
+
+# Or verify PDB ID with bio3d
+library(bio3d)
+pdb <- bio3d::read.pdb("1MB1")
+```
+
+## Specified chain(s) not found in PDB file
+
+Check what chains are available in the structure:
+
+```{r check_chains, eval = FALSE}
+library(bio3d)
+pdb <- bio3d::read.pdb("YOUR_PDB_ID")
+unique(pdb$atom$chain)
+```
+
+# Session Information
+
+```{r sessionInfo}
+sessionInfo()
+```
+
+# See Also
+
+- `r BiocStyle::Biocpkg("bio3d")` - The package used for PDB file reading
+- `feature_to_dataframe()` - Extract features from UniProt API
+- `draw_canvas()` - Create base plot for protein schematic
+- `draw_chains()` - Draw protein chain
+- `draw_regions()` - Draw feature regions

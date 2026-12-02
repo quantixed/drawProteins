@@ -511,8 +511,8 @@ draw_recept_dom <- function(p,
 #' number of amino acids (length).
 #'
 #' @usage draw_folding(p, data = data,
-#' show.legend = TRUE,show_strand = TRUE,show_helix = TRUE, show_turn = TRUE,
-#' alpha = 1.0)
+#' show.legend = TRUE, show_strand = TRUE, show_helix = TRUE, show_turn = TRUE,
+#' show_sheet = TRUE, alpha = 1.0)
 #'
 #' @param p ggplot2 object ideally created with \code{\link{draw_canvas}}.
 #' @param data Dataframe of one or more rows with the following column
@@ -523,6 +523,7 @@ draw_recept_dom <- function(p,
 #' @param show_strand Option to show STRAND in this layer
 #' @param show_helix Option to show HELIX in this layer
 #' @param show_turn Option to show TURN in this layer
+#' @param show_sheet Option to show SHEET in this layer
 #' @param alpha alpha Transparency of the rectangles representing the folds.
 #'
 #' @return A ggplot2 object either in the plot window or as an object with an
@@ -544,6 +545,7 @@ draw_folding <- function(p,
     show_strand = TRUE,
     show_helix = TRUE,
     show_turn = TRUE,
+    show_sheet = TRUE,
     alpha = 1.0){
     begin=end=description=type=NULL
     # STRAND first
@@ -579,6 +581,17 @@ draw_folding <- function(p,
             fill=type),
             alpha = alpha,
             show.legend = show.legend)
+    }
+    # finally TURN
+    if(show_sheet == TRUE){
+      p <- p + ggplot2::geom_rect(data= data[data$type == "SHEET",],
+                                  mapping=ggplot2::aes(xmin=begin,
+                                                       xmax=end,
+                                                       ymin=order-0.2,
+                                                       ymax=order+0.2,
+                                                       fill=type),
+                                  alpha = alpha,
+                                  show.legend = show.legend)
     }
     return(p)
 }

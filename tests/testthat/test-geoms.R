@@ -414,8 +414,8 @@ test_that("draw_folding",{
 
 
   # p should have five layers at this point
-  # because HELIX, STRAND and TURN added separately
-  expect_equal(length(p@layers), 5)
+  # because HELIX, STRAND, TURN and SHEET added separately
+  expect_equal(length(p@layers), 6)
   # https://stackoverflow.com/questions/13457562/how-to-determine-the-geom-type-of-each-layer-of-a-ggplot2-object/43982598#43982598
   # types of layers...
   expect_equal(class(p@layers$geom_rect$geom)[1], "GeomRect")

@@ -11,9 +11,10 @@ Depends: R (>= 4.0)
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
-Imports: ggplot2,
-    httr,
+Imports: bio3d,
     dplyr,
+    ggplot2,
+    httr,
     readr,
     tidyr
 Suggests: covr,
@@ -25,4 +26,4 @@ VignetteBuilder: knitr
 URL: https://github.com/brennanpincardiff/drawProteins
 BugReports: https://github.com/brennanpincardiff/drawProteins/issues/new
 biocViews: Visualization, FunctionalPrediction, Proteomics
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
