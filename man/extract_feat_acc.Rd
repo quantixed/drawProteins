@@ -2,22 +2,24 @@
 % Please edit documentation in R/extract_from_api.R
 \name{extract_feat_acc}
 \alias{extract_feat_acc}
-\title{Create a dataframe of protein features from JSON object (List of 6)}
+\title{Create a dataframe of protein features from a UniProt entry}
 \usage{
 extract_feat_acc(features_list)
 }
 \arguments{
-\item{features_list}{A JSON object - list of 6 with features inside. Created
-as one of the lists in the list of lists by the get_features() function.}
+\item{features_list}{One parsed entry from the list returned by
+get_features(), or one entry from the older UniProt features API.}
 }
 \value{
 A dataframe with features: "type", "description", "begin", "end" and
 adds accession, entryName and taxid for each row.
 }
 \description{
-Converts the list of 6 JSON object created by getting the features from
-UniProt. Used in the feature_to_dataframe(). Does not give order. Does not
-operate on List of lists - just the list of 6.
+Converts one parsed UniProtKB entry, or an entry from the older UniProt
+features API, to a data frame. Used in feature_to_dataframe(); does not
+add order. Missing feature positions are returned as NA. For positions
+with uncertainty modifiers, the provided numeric boundaries are used and
+a warning is issued.
 }
 \examples{
 data("five_rel_list")

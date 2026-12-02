@@ -78,6 +78,60 @@ test_that("extract_feat_acc works to give ",{
 
 })
 
+test_that("current UniProt entries produce plotting-compatible features", {
+  entry <- list(
+    primaryAccession = "Q04206", uniProtkbId = "TF65_HUMAN",
+    organism = list(taxonId = 9606), sequence = list(value = "ABCDE"),
+    features = list(
+      list(type = "Chain", description = "Protein",
+           location = list(start = list(value = 1, modifier = "EXACT"),
+                           end = list(value = 5, modifier = "EXACT"))),
+      list(type = "Domain", description = "Domain",
+           location = list(start = list(value = 2, modifier = "EXACT"),
+                           end = list(value = 4, modifier = "EXACT"))),
+      list(type = "Modified residue", description = "Phosphoserine",
+           location = list(start = list(value = 3, modifier = "EXACT"),
+                           end = list(value = 3, modifier = "EXACT")))
+    )
+  )
+  result <- feature_to_dataframe(list(entry, entry))
+  expect_equal(result$type, rep(c("CHAIN", "DOMAIN", "MOD_RES"), 2))
+  expect_equal(result$begin, rep(c(1, 2, 3), 2))
+  expect_equal(result$end, rep(c(5, 4, 3), 2))
+  expect_equal(result$accession, rep("Q04206", 6))
+  expect_equal(result$entryName, rep("TF65_HUMAN", 6))
+  expect_equal(result$taxid, rep(9606, 6))
+  expect_equal(result$order, rep(1:2, each = 3))
+  expect_equal(nrow(phospho_site_info(result)), 2)
+
+  entry$features <- list()
+  chain <- extract_feat_acc(entry)
+  expect_equal(chain$type, "CHAIN")
+  expect_equal(chain$end, 5)
+})
+
+test_that("uncertain positions and unknown types are surfaced", {
+  entry <- list(
+    primaryAccession = "Q04206", uniProtkbId = "TF65_HUMAN",
+    organism = list(taxonId = 9606), sequence = list(value = "ABCDE"),
+    features = list(list(
+      type = "Domain",
+      location = list(start = list(modifier = "UNKNOWN"),
+                      end = list(value = 4, modifier = "UNCERTAIN"))
+    ))
+  )
+  expect_warning(result <- extract_feat_acc(entry), "Uncertain feature positions")
+  expect_equal(result$type, c("DOMAIN", "CHAIN"))
+  expect_true(is.na(result$begin[1]))
+  expect_equal(result$end[1], 4)
+
+  entry$features[[1]]$type <- "Future type"
+  entry$features[[1]]$location$start <- list(value = 1, modifier = "EXACT")
+  entry$features[[1]]$location$end$modifier <- "EXACT"
+  expect_warning(result <- extract_feat_acc(entry), "Unrecognized UniProt feature types")
+  expect_equal(result$type, c("Future type", "CHAIN"))
+})
+
 
 
 # write function to do unit tests with is extract_names

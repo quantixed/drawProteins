@@ -46,21 +46,17 @@ The graphing package ggplot2 is then used to create the protein schematic.
 
 Currently, drawProteins interacts with the 
 [Uniprot database]<http://www.uniprot.org/>. At least one working 
-Uniprot accession numbers must be provided. More than one can be provided but
-they must be separated by a single space. The spaces are replaced to create an
-url that can be used to query the Uniprot API 
+Uniprot accession number must be provided. Multiple accessions can be supplied
+as a character vector or separated by whitespace in a single string.
 
 The `get_features()` function uses the Uniprot API to return the features of a
 protein - the chain, domain information and other annotated features such as
 "repeats" and "motifs". Post-translational modifications, such as
 phosphorylations, are also provided. 
 
-The `httr::content()` function is then used to extract the content. From the
-`get_features()` function, this will provide lists of lists. The length of the
-parent lists corresponds to the number of accession numbers provided.
-Interestingly, the order sometimes appears different to that provided. Each of
-lists inside the parent list are a list of six - one for each protein - that
-contains names of the proteins and the features. 
+The `get_features()` function requests each accession from the UniProtKB REST
+API and returns a list of parsed entries in the requested order. Each entry
+contains the protein information and features. A failed request raises an error.
 
 As an example, we will retrieve the details of a protein called Rel A or
 NF-kappaB, p65, a well studied transcription factor. 
@@ -76,7 +72,7 @@ With internet access, this can be retreived from Uniprot with this code:
 The next step in the workflow is to convert the data from the Uniprot API into 
 a dataframe that can be used with ggplot2. 
 
-The `feature_to_dataframe()` function will convert the list of lists of six
+The `feature_to_dataframe()` function will convert the list of entries
 provided by the `get_features()` function to a dataframe which can then be
 used to plot the schematics. 
 

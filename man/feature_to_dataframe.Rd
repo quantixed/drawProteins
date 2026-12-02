@@ -7,9 +7,9 @@
 feature_to_dataframe(features_in_lists_of_six)
 }
 \arguments{
-\item{features_in_lists_of_six}{A list of lists returned by get_features()
-The number of lists corresponds to the number of accession numbers queried
-using get_features. The list of 6 contains protein names and features.}
+\item{features_in_lists_of_six}{A list of entries returned by get_features(),
+or entries from the older UniProt features API. The number of entries
+corresponds to the number of accession numbers queried.}
 }
 \value{
 A dataframe with 9 variables including type, description, begin,

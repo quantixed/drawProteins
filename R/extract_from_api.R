@@ -4,9 +4,9 @@
 #' It creates a data.frame of features and includes the accession number AND
 #' an order number. It uses the extract_feat_acc function below.
 #'
-#' @param features_in_lists_of_six A list of lists returned by get_features()
-#' The number of lists corresponds to the number of accession numbers queried
-#' using get_features. The list of 6 contains protein names and features.
+#' @param features_in_lists_of_six A list of entries returned by get_features(),
+#' or entries from the older UniProt features API. The number of entries
+#' corresponds to the number of accession numbers queried.
 #'
 #' @return A dataframe with 9 variables including type, description, begin,
 #' end, length, accession, entryName, taxid and order for plotting.
@@ -70,14 +70,16 @@ phospho_site_info <- function(features){
 }
 
 
-#' Create a dataframe of protein features from JSON object (List of 6)
+#' Create a dataframe of protein features from a UniProt entry
 #'
-#' Converts the list of 6 JSON object created by getting the features from
-#' UniProt. Used in the feature_to_dataframe(). Does not give order. Does not
-#' operate on List of lists - just the list of 6.
+#' Converts one parsed UniProtKB entry, or an entry from the older UniProt
+#' features API, to a data frame. Used in feature_to_dataframe(); does not
+#' add order. Missing feature positions are returned as NA. For positions
+#' with uncertainty modifiers, the provided numeric boundaries are used and
+#' a warning is issued.
 #'
-#' @param features_list A JSON object - list of 6 with features inside. Created
-#' as one of the lists in the list of lists by the get_features() function.
+#' @param features_list One parsed entry from the list returned by
+#' get_features(), or one entry from the older UniProt features API.
 #'
 #' @return A dataframe with features: "type", "description", "begin", "end" and
 #' adds accession, entryName and taxid for each row.
@@ -94,10 +96,68 @@ phospho_site_info <- function(features){
 # it should be a better function to use than either of the above functions
 # which I will probably remove at some point
 extract_feat_acc <- function(features_list){
+    if (!is.null(features_list$primaryAccession)) {
+        feature_types <- c(
+            "Chain" = "CHAIN", "Initiator methionine" = "INIT_MET",
+            "Peptide" = "PEPTIDE", "Propeptide" = "PROPEP",
+            "Signal peptide" = "SIGNAL", "Transit peptide" = "TRANSIT",
+            "Cross-link" = "CROSSLNK", "Disulfide bond" = "DISULFID",
+            "Glycosylation" = "CARBOHYD", "Lipidation" = "LIPID",
+            "Modified residue" = "MOD_RES", "Coiled coil" = "COILED",
+            "Compositional bias" = "COMPBIAS", "Domain" = "DOMAIN",
+            "Motif" = "MOTIF", "Region" = "REGION", "Repeat" = "REPEAT",
+            "Zinc finger" = "ZN_FING", "Intramembrane" = "INTRAMEM",
+            "Topological domain" = "TOPO_DOM", "Transmembrane" = "TRANSMEM",
+            "Beta strand" = "STRAND", "Helix" = "HELIX", "Turn" = "TURN",
+            "Active site" = "ACT_SITE", "Binding site" = "BINDING",
+            "Calcium binding" = "CA_BIND", "DNA binding" = "DNA_BIND",
+            "Metal binding" = "METAL", "Nucleotide binding" = "NP_BIND",
+            "Site" = "SITE", "Non-standard residue" = "NON_STD",
+            "Non-adjacent residues" = "NON_CONS",
+            "Non-terminal residue" = "NON_TER", "Natural variant" = "VARIANT",
+            "Sequence conflict" = "CONFLICT", "Alternative sequence" = "VAR_SEQ",
+            "Sequence uncertainty" = "UNSURE", "Mutagenesis" = "MUTAGEN"
+        )
+        uncertain <- FALSE
+        unknown_types <- character()
+        features_list$features <- lapply(features_list$features, function(feature) {
+            type <- unname(feature_types[feature$type])
+            if (is.na(type)) {
+                unknown_types <<- union(unknown_types, feature$type)
+                type <- feature$type
+            }
+            positions <- list(feature$location$start, feature$location$end)
+            if (any(vapply(positions, function(position) {
+                is.null(position$value) ||
+                    (!is.null(position$modifier) && position$modifier != "EXACT")
+            }, logical(1)))) {
+                uncertain <<- TRUE
+            }
+            list(
+                type = type,
+                description = feature$description,
+                begin = if (is.null(positions[[1]]$value)) NA_real_ else positions[[1]]$value,
+                end = if (is.null(positions[[2]]$value)) NA_real_ else positions[[2]]$value
+            )
+        })
+        if (length(unknown_types)) {
+            warning("Unrecognized UniProt feature types retained: ",
+                    paste(unknown_types, collapse = ", "))
+        }
+        if (uncertain) {
+            warning("Uncertain feature positions for ", features_list$primaryAccession,
+                    "; numeric boundaries are used where available")
+        }
+        features_list$accession <- features_list$primaryAccession
+        features_list$entryName <- features_list$uniProtkbId
+        features_list$taxid <- features_list$organism$taxonId
+        features_list$sequence <- features_list$sequence$value
+    }
+
     # create the data.frame object called features
     features <- NULL
 
-    for(i in 1:length(features_list$features)){
+    for(i in seq_along(features_list$features)){
         if(is.null(features_list$features[[i]]$description) == TRUE){
         featuresTemp <- c(features_list$features[[i]]$type,
                         "NONE",
@@ -112,6 +172,9 @@ extract_feat_acc <- function(features_list){
     features <- rbind(features, featuresTemp) # combine
     }
 
+    if (is.null(features)) {
+        features <- matrix(character(), nrow = 0, ncol = 4)
+    }
     features_dataframe <- as.data.frame(features, stringsAsFactors = FALSE)
     colnames(features_dataframe) <- c("type", "description", "begin", "end")
     features_dataframe$begin <- as.numeric(features_dataframe$begin)
