@@ -7,7 +7,7 @@
 draw_chains(p, data = data,
     outline = "black", fill = "grey",
     label_chains = TRUE, labels = data[data$type == "CHAIN",]$entryName,
-    linewidth = 0.5, alpha = 1.0, label_size = 4)
+    linewidth = 0.5, alpha = 1.0, label_size = 4, shape = "rectangle")
 }
 \arguments{
 \item{p}{ggplot2 object ideally created with \code{\link{draw_canvas}}.}
@@ -17,30 +17,30 @@ names: 'type', 'description', 'begin', 'end', 'length', 'accession',
 'entryName', 'taxid', 'order'. Must contain a minimum of one "CHAIN" as
 data$type.}
 
-\item{outline}{Colour of the outline of each chain.}
+\item{outline}{Colour of the rectangle outline or line of each chain.}
 
-\item{fill}{Colour of the fill of each chain.}
+\item{fill}{Colour of the fill of each chain rectangle. Ignored for lines.}
 
 \item{label_chains}{Option to label chains or not.}
 
 \item{labels}{Vector with source of names for the chains. EntryName used as
 default but can be changed.}
 
-\item{linewidth}{Thickness of the outline of the chains.}
+\item{linewidth}{Thickness of the chain outline or line.}
 
-\item{alpha}{Transparency of the rectangles representing the chains.}
+\item{alpha}{Transparency of the chains.}
 
 \item{label_size}{Size of the text used for labels.}
+
+\item{shape}{Either "rectangle" (the default) or "line".}
 }
 \value{
 A ggplot2 object either in the plot window or as an object.
 }
 \description{
 \code{draw_chains} uses the dataframe containing the protein features to
-plot the chains, the full length proteins. It creates the basic plot element
-by determining the length of the longest protein. The ggplot2 function
-\code{geom_rect} is then used to draw each of the protein
-chains proportional to their number of amino acids (length).
+plot the chains, the full length proteins. Chains can be drawn as rectangles
+or as lines from their begin to end positions.
 }
 \examples{
 # combines with draw_canvas to plot and label chains.
@@ -55,5 +55,9 @@ draw_chains(p, five_rel_data,
     label_chains = FALSE,
     fill = "red",
     outline = "grey")
+
+# draws the chains as lines
+p <- draw_canvas(five_rel_data)
+draw_chains(p, five_rel_data, shape = "line")
 
 }

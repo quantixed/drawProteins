@@ -60,6 +60,33 @@ test_that("draw_chains",{
               length(p@layers$geom_rect$data))
 })
 
+test_that("draw_chains can draw styled lines at chain positions", {
+  data("five_rel_data")
+  chains <- five_rel_data[five_rel_data$type == "CHAIN", ]
+  chains$begin <- seq_len(nrow(chains))
+  p <- draw_chains(draw_canvas(chains), chains, shape = "line",
+                   outline = "red", linewidth = 1.5, alpha = 0.4,
+                   labels = chains$accession)
+  built <- ggplot2::ggplot_build(p)$data
+
+  expect_equal(built[[1]]$x, chains$begin)
+  expect_equal(built[[1]]$xend, chains$end)
+  expect_equal(built[[1]]$y, chains$order)
+  expect_equal(built[[1]]$yend, chains$order)
+  expect_equal(built[[1]]$colour, rep("red", nrow(chains)))
+  expect_equal(built[[1]]$linewidth, rep(1.5, nrow(chains)))
+  expect_equal(built[[1]]$alpha, rep(0.4, nrow(chains)))
+  expect_equal(built[[2]]$label, chains$accession)
+
+  p <- draw_chains(draw_canvas(five_rel_data), five_rel_data,
+                   shape = "line", label_chains = FALSE)
+  p <- draw_domains(p, five_rel_data, label_domains = FALSE)
+  built <- ggplot2::ggplot_build(p)$data
+  expect_length(built, 2)
+  expect_equal(nrow(built[[2]]), sum(five_rel_data$type == "DOMAIN"))
+  expect_error(draw_chains(p, five_rel_data, shape = "invalid"), "rectangle")
+})
+
 
 
 # unit tests with draw_domains

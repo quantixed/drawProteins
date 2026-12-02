@@ -107,6 +107,12 @@ p <- draw_chains(p, rel_data)
 p
 ```
 
+For a thinner backbone, use `shape = "line"`; `outline` controls its colour
+and `linewidth` controls its thickness.
+
+```{r line_chains, fig.height=3, fig.wide = TRUE}
+draw_chains(draw_canvas(rel_data), rel_data, shape = "line")
+```
 
 Now, we add the domains which are drawn to scale in terms of their lengths. We
 use the `draw_domains()` function to which we have to provide the

@@ -39,29 +39,28 @@ draw_canvas <- function(data){
 #' Create ggplot2 object with protein chains from feature database
 #'
 #' \code{draw_chains} uses the dataframe containing the protein features to
-#' plot the chains, the full length proteins. It creates the basic plot element
-#' by determining the length of the longest protein. The ggplot2 function
-#' \code{geom_rect} is then used to draw each of the protein
-#' chains proportional to their number of amino acids (length).
+#' plot the chains, the full length proteins. Chains can be drawn as rectangles
+#' or as lines from their begin to end positions.
 #'
 #' @usage draw_chains(p, data = data,
 #'     outline = "black", fill = "grey",
 #'     label_chains = TRUE, labels = data[data$type == "CHAIN",]$entryName,
-#'     linewidth = 0.5, alpha = 1.0, label_size = 4)
+#'     linewidth = 0.5, alpha = 1.0, label_size = 4, shape = "rectangle")
 #'
 #' @param p ggplot2 object ideally created with \code{\link{draw_canvas}}.
 #' @param data Dataframe of one or more rows with the following column
 #' names: 'type', 'description', 'begin', 'end', 'length', 'accession',
 #' 'entryName', 'taxid', 'order'. Must contain a minimum of one "CHAIN" as
 #' data$type.
-#' @param outline Colour of the outline of each chain.
-#' @param fill Colour of the fill of each chain.
+#' @param outline Colour of the rectangle outline or line of each chain.
+#' @param fill Colour of the fill of each chain rectangle. Ignored for lines.
 #' @param label_chains Option to label chains or not.
 #' @param labels Vector with source of names for the chains. EntryName used as
 #' default but can be changed.
-#' @param linewidth Thickness of the outline of the chains.
-#' @param alpha Transparency of the rectangles representing the chains.
+#' @param linewidth Thickness of the chain outline or line.
+#' @param alpha Transparency of the chains.
 #' @param label_size Size of the text used for labels.
+#' @param shape Either "rectangle" (the default) or "line".
 #'
 #' @return A ggplot2 object either in the plot window or as an object.
 #'
@@ -79,6 +78,10 @@ draw_canvas <- function(data){
 #'     fill = "red",
 #'     outline = "grey")
 #'
+#' # draws the chains as lines
+#' p <- draw_canvas(five_rel_data)
+#' draw_chains(p, five_rel_data, shape = "line")
+#'
 #' @export
 draw_chains <- function(p,
                         data = data,
@@ -88,10 +91,13 @@ draw_chains <- function(p,
                         labels = data[data$type == "CHAIN",]$entryName,
                         linewidth = 0.5,
                         alpha = 1.0,
-                        label_size = 4){
+                        label_size = 4,
+                        shape = "rectangle"){
 
+    shape <- match.arg(shape, c("rectangle", "line"))
     begin=end=NULL
-    p <- p + ggplot2::geom_rect(data = data[data$type == "CHAIN",],
+    if (shape == "rectangle") {
+        p <- p + ggplot2::geom_rect(data = data[data$type == "CHAIN",],
                         mapping=ggplot2::aes(xmin=begin,
                                             xmax=end,
                                             ymin=order-0.2,
@@ -100,6 +106,16 @@ draw_chains <- function(p,
                         fill = fill,
                         linewidth = linewidth,
                         alpha = alpha)
+    } else {
+        p <- p + ggplot2::geom_segment(data = data[data$type == "CHAIN",],
+                        mapping=ggplot2::aes(x=begin,
+                                            xend=end,
+                                            y=order,
+                                            yend=order),
+                        colour = outline,
+                        linewidth = linewidth,
+                        alpha = alpha)
+    }
 
     if(label_chains == TRUE){
         p <- p +
